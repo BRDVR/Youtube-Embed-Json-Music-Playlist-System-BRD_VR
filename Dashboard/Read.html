@@ -4,23 +4,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Playlist JSON Viewer</title>
+<link rel="icon" type="image/svg+xml" href="../Extra%20Files/BlueIcon.svg" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
     color-scheme: dark;
     --bg: #0b0d10;
-    --panel: #12161d;
-    --panel-raised: #181e27;
-    --panel-hover: #202936;
-    --line: rgba(255, 255, 255, .08);
+    --panel: #161a20;
+    --panel-raised: #1b2028;
+    --panel-hover: #242a33;
+    --line: rgba(255, 255, 255, .07);
+    --line-strong: rgba(255, 255, 255, .12);
     --text: #eef2f6;
-    --muted: #929eae;
-    --accent: #78b7ff;
-    --accent-soft: rgba(120, 183, 255, .12);
-    --red: #ff9090;
+    --text-2: #c5ccd6;
+    --muted: #8b95a3;
+    --accent: #5ca7ff;
+    --accent-soft: rgba(92, 167, 255, .16);
+    --red: #ff8b8b;
     --green: #84d6aa;
     --radius: 14px;
-    --shadow: 0 18px 50px rgba(0, 0, 0, .22);
+    --shadow: 0 18px 50px rgba(0, 0, 0, .38);
 }
 
 * { box-sizing: border-box; }
@@ -31,26 +38,26 @@ body {
     margin: 0;
     min-height: 100vh;
     background:
-        radial-gradient(900px 460px at 10% -15%, rgba(120, 183, 255, .11), transparent 60%),
-        radial-gradient(700px 360px at 100% 0%, rgba(49, 102, 160, .1), transparent 58%),
+        radial-gradient(1200px 500px at 12% -10%, rgba(92, 167, 255, .1), transparent 50%),
+        radial-gradient(900px 420px at 100% 0%, rgba(26, 82, 163, .12), transparent 46%),
         var(--bg);
     color: var(--text);
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: Outfit, "Segoe UI", sans-serif;
     font-size: 14px;
     line-height: 1.5;
 }
 
 header {
-    padding: 24px clamp(18px, 4vw, 48px);
-    background: rgba(18, 22, 29, .78);
-    border-bottom: 1px solid var(--line);
-    backdrop-filter: blur(16px);
+    padding: 16px clamp(16px, 4vw, 40px);
+    background: rgba(18, 21, 26, .82);
+    border-bottom: 1px solid var(--line-strong);
+    backdrop-filter: blur(18px);
 }
 
 header h1 {
     margin: 0 0 3px;
-    font-size: clamp(20px, 2.2vw, 25px);
-    letter-spacing: -.035em;
+    font-size: clamp(20px, 3vw, 27px);
+    letter-spacing: .01em;
     line-height: 1.2;
 }
 
@@ -58,6 +65,33 @@ header p {
     margin: 0;
     color: var(--muted);
     font-size: 13px;
+}
+
+.state-inspector {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px 10px;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.state-inspector a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .025);
+    color: var(--text-2);
+    text-decoration: none;
+}
+
+.state-inspector a:hover {
+    border-color: rgba(92, 167, 255, .45);
+    background: var(--accent-soft);
 }
 
 .layout {
@@ -68,8 +102,8 @@ header p {
 
 .sidebar {
     padding: 24px 14px;
-    background: rgba(18, 22, 29, .72);
-    border-right: 1px solid var(--line);
+    background: rgba(18, 21, 26, .82);
+    border-right: 1px solid var(--line-strong);
 }
 
 .sidebar h3 {
@@ -93,22 +127,22 @@ header p {
     border: 1px solid transparent;
     border-radius: 10px;
     background: transparent;
-    color: #cbd4df;
+    color: var(--text-2);
     text-align: left;
     cursor: pointer;
     font-size: 14px;
     font-weight: 550;
-    transition: background .16s ease, border-color .16s ease, color .16s ease;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
 
 .playlist-button:hover {
-    background: rgba(255, 255, 255, .045);
+    background: var(--panel-hover);
     color: var(--text);
 }
 
 .playlist-button.active {
     background: var(--accent-soft);
-    border-color: rgba(120, 183, 255, .2);
+    border-color: rgba(92, 167, 255, .45);
     color: var(--accent);
 }
 
@@ -224,22 +258,22 @@ main {
 }
 
 button.action {
-    min-height: 40px;
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    padding: 0 14px;
+    min-height: 36px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 0 12px;
     background: var(--panel-raised);
     color: var(--text);
     cursor: pointer;
     font: inherit;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     transition: background .16s ease, border-color .16s ease, transform .16s ease;
 }
 
 button.action:hover {
     background: var(--panel-hover);
-    border-color: rgba(120, 183, 255, .35);
+    border-color: rgba(92, 167, 255, .45);
 }
 
 button.action:active {
@@ -264,8 +298,8 @@ button.action:active {
 
 .search:focus-visible {
     outline: none;
-    border-color: rgba(120, 183, 255, .7);
-    box-shadow: 0 0 0 3px rgba(120, 183, 255, .13);
+    border-color: rgba(92, 167, 255, .7);
+    box-shadow: 0 0 0 3px rgba(92, 167, 255, .16);
 }
 
 .table-wrap {
@@ -288,7 +322,7 @@ th {
     position: sticky;
     top: 0;
     padding: 13px 15px;
-    background: #1a2029;
+    background: #1b2028;
     color: var(--muted);
     font-size: 11px;
     text-transform: uppercase;
@@ -298,7 +332,7 @@ th {
 
 td {
     padding: 12px 15px;
-    border-bottom: 1px solid rgba(255, 255, 255, .055);
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
     vertical-align: middle;
 }
 
@@ -309,7 +343,7 @@ tbody tr:nth-child(even) td {
 }
 
 tbody tr:hover td {
-    background: rgba(120, 183, 255, .055);
+    background: rgba(92, 167, 255, .055);
 }
 
 td.number {
@@ -460,6 +494,11 @@ details pre {
 <header>
     <h1>Playlist JSON Viewer</h1>
     <p>Browse, search, and inspect your playlist files.</p>
+    <div class="state-inspector">
+        <a href="./State.html">Open Saved Player State</a>
+        <a href="./Check.html">Open Playlist Checker</a>
+        <span>Review saved state or compare playlist snapshots without changing your files.</span>
+    </div>
 </header>
 
 <div class="layout">
@@ -497,6 +536,11 @@ details pre {
                 </div>
 
                 <div class="meta">
+                    <div class="meta-label">Playlist author</div>
+                    <div class="meta-value" id="authorValue"></div>
+                </div>
+
+                <div class="meta">
                     <div class="meta-label">URL</div>
                     <div class="meta-value" id="urlValue"></div>
                 </div>
@@ -505,7 +549,7 @@ details pre {
             <input
                 class="search"
                 id="search"
-                placeholder="Search titles, IDs, or artists..."
+                placeholder="Search titles, IDs, or video authors..."
                 autocomplete="off"
                 aria-label="Search playlist videos"
             >
@@ -517,7 +561,7 @@ details pre {
                             <th>#</th>
                             <th>Title</th>
                             <th>YouTube ID</th>
-                            <th>Artist</th>
+                            <th>Video author</th>
                         </tr>
                     </thead>
                     <tbody id="videoRows"></tbody>
@@ -708,6 +752,11 @@ function renderPlaylist() {
 
     document.getElementById("customValue").textContent =
         String(data.custom ?? "Not specified");
+
+    document.getElementById("authorValue").textContent =
+        typeof data.author === "string" && data.author.trim()
+            ? data.author
+            : "Not specified";
 
     document.getElementById("urlValue").textContent =
         data.url || "Not specified";

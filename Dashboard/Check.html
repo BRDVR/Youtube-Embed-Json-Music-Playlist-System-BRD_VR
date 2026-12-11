@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Check Playlist Snapshots</title>
-  <link rel="icon" type="image/svg+xml" href="./BlueIcon.svg" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="../Extra%20Files/BlueIcon.svg" sizes="any">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -63,6 +63,9 @@
     }
     .intro { margin-bottom: 18px; }
     .intro p { color: var(--text-2); line-height: 1.55; margin: 0 0 16px; }
+    .state-inspector { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+    .state-inspector a { display: inline-flex; align-items: center; min-height: 32px; padding: 5px 11px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(255,255,255,.025); color: var(--text-2); text-decoration: none; }
+    .state-inspector a:hover { color: var(--text); border-color: rgba(92,167,255,.45); }
     .source-limit, #export-status { color: var(--muted) !important; font-size: 13px; }
     #run-check { background: var(--blue-soft); color: var(--blue); border-color: rgba(92,167,255,.4); font-weight: 600; }
     #summary { margin: 18px 0; color: var(--text-2); font-family: "IBM Plex Mono", monospace; }
@@ -116,7 +119,12 @@
   </header>
   <main>
     <section class="intro">
-      <p>Copy each full YouTube playlist URL below and paste it into the JSON exporter to download a snapshot with playlist ID, video ID, title, and position. Add the JSON files here all at once or in separate batches; the checklist keeps track of files added on this page. The checker compares these independent snapshots with your saved playlists; it does not call PlaylistDuration or YouTube for playlist membership. Imported files are read locally and are not uploaded. Verify uncertain results on YouTube before using Full Restore.</p>
+      <p>Copy each full YouTube playlist URL below and paste it into the JSON exporter to download a snapshot with playlist ID, video ID, title, video author/channel, duration, and position. When provided, playlist author metadata is also retained. Add the JSON files here all at once or in separate batches; the checklist keeps track of files added on this page. The checker compares these independent snapshots with your saved playlists; it does not call PlaylistDuration or YouTube for playlist membership. Imported files are read locally and are not uploaded. Verify uncertain results on YouTube before using Full Restore.</p>
+      <div class="state-inspector">
+        <a href="./State.html">Open Saved Player State</a>
+        <a href="./Read.html">Open Playlist JSON Viewer</a>
+        <span>Inspect saved settings or browse playlist files; these pages do not change them.</span>
+      </div>
       <h2>Playlist links and upload status</h2>
       <ul id="playlist-snapshot-list" class="snapshot-list"><li>Loading playlist links…</li></ul>
       <label for="snapshot-files">Add exported playlist JSON files (repeat to add more)</label>
@@ -156,6 +164,7 @@
     let repairResult = null;
     let snapshotSetupError = "";
     let playlistLoadErrors = [];
+    const YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
     function videoUrl(id) {
       return `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
@@ -358,9 +367,13 @@
         data.playlist?.playlistAuthor,
         data.playlist?.playlist_author
       ];
-      return candidates.find(value =>
-        value !== undefined && value !== null && value !== ""
-      );
+      const playlistChannel = [
+        data.playlist?.channel,
+        data.playlist?.channelTitle,
+        data.playlist?.channel_title
+      ];
+      return [...candidates, ...playlistChannel]
+        .find(value => typeof value === "string" && value.trim())?.trim();
     }
     function identifyLinkedPlaylist(snapshot) {
       const listId = importedPlaylistId(snapshot);
@@ -385,18 +398,20 @@
       const videos = data.videos.map((video, index) => {
         const id = video?.videoId ?? video?.id;
         const position = video?.position;
-        if (!video || typeof id !== "string" || !/^[\w-]{11}$/.test(id.trim()) ||
+        const channelTitle = [video?.channelTitle, video?.channel, video?.artist, video?.author]
+          .find(value => typeof value === "string");
+        if (!video || typeof id !== "string" || !YOUTUBE_VIDEO_ID.test(id.trim()) ||
             typeof video.title !== "string" || !Number.isInteger(position) || position < 1 ||
-            positions.has(position)) {
-          throw new Error(`${file.name}: invalid video ID (must be 11 characters), title, or position in entry ${index + 1}. Export Position, Title, and Video ID fields.`);
+            typeof channelTitle !== "string" || positions.has(position)) {
+          throw new Error(`${file.name}: invalid video ID (must be 11 characters), title, channel, or position in entry ${index + 1}. Export Position, Title, Video ID, and Channel fields.`);
         }
         positions.add(position);
         return {
           id: id.trim(),
           title: video.title,
+          duration: typeof video.duration === "string" ? video.duration.trim() : "",
           n: position,
-          channelTitle: [video.channelTitle, video.channel, video.artist, video.author]
-            .find(value => typeof value === "string") || "",
+          channelTitle,
           unavailable: video.unavailable === true
         };
       });
@@ -408,6 +423,7 @@
         id: listId,
         author: importedPlaylistAuthor(data),
         videos: orderedVideos,
+        durationMissingCount: orderedVideos.filter(video => !video.duration).length,
         sourceFile: file.name,
         exportedAt: data.exportedAt || data.exported_at || data.playlist?.exportedAt || ""
       };
@@ -434,7 +450,13 @@
         const title = strings.find(value => value.trim()) || "";
         const artist = strings.find(value => value !== title && value.trim()) || "";
         const position = item.find(value => Number.isInteger(value) && value > 0) || null;
-        return { id, title: title.trim(), artist: artist.trim(), position };
+        return {
+          id,
+          title: title.trim(),
+          artist: artist.trim(),
+          duration: typeof item[3] === "string" ? item[3].trim() : "",
+          position
+        };
       }
       if (!item || typeof item !== "object") return null;
       const idFields = [
@@ -462,6 +484,7 @@
           ["channelTitle", "channel", "artist", "author", "uploader", "creator"],
           [[item.snippet, "channelTitle"], [item.snippet, "channel"], [item.snippet?.channel, "title"]]
         ),
+        duration: typeof item.duration === "string" ? item.duration.trim() : "",
         position
       };
     }
@@ -545,8 +568,9 @@
         occurrence.set(row.id, (occurrence.get(row.id) || 0) + 1);
         const title = row.title || (typeof savedRow?.[0] === "string" ? savedRow[0] : "");
         const artist = row.artist || (typeof savedRow?.[2] === "string" ? savedRow[2] : "");
+        const duration = row.duration || (typeof savedRow?.[3] === "string" ? savedRow[3] : "");
         if ((!row.title && title) || (!row.artist && artist)) repairedMetadata += 1;
-        return [title, row.id, artist];
+        return [title, row.id, artist, duration];
       });
       const uploadedCounts = new Map();
       for (const row of rows) uploadedCounts.set(row.id, (uploadedCounts.get(row.id) || 0) + 1);
@@ -656,7 +680,10 @@
         const heading = makeElement("strong", playlist.name);
         const status = makeElement("span",
           importedSnapshots.has(playlist.listId)
-            ? ` — JSON added (${importedSnapshots.get(playlist.listId).sourceFile}; playlist ID matched)`
+            ? ` — JSON added (${importedSnapshots.get(playlist.listId).sourceFile}; playlist ID matched)` +
+              (importedSnapshots.get(playlist.listId).durationMissingCount
+                ? `; ${importedSnapshots.get(playlist.listId).durationMissingCount} duration field(s) missing (saved durations are retained; new values will be blank)`
+                : "")
             : " — waiting for JSON",
           "snapshot-status");
         const url = makeElement("code", playlist.url, "snapshot-url");
@@ -712,7 +739,8 @@
       updateExportButtons();
     }
     async function initializeSnapshotChecklist() {
-      const configResponse = await fetch(new URL("config.json", document.baseURI));
+      const configUrl = new URL("../config.json", document.baseURI);
+      const configResponse = await fetch(configUrl);
       if (!configResponse.ok) throw new Error(`config.json: HTTP ${configResponse.status}`);
       const config = await configResponse.json();
       if (!Array.isArray(config.playlists) || !config.playlists.length) {
@@ -733,7 +761,7 @@
       });
       const loaded = await Promise.all(PLAYLISTS.map(async ({ name, file }) => {
         try {
-          const response = await fetch(new URL(file, new URL("config.json", document.baseURI)));
+          const response = await fetch(new URL(file, configUrl));
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const playlist = await response.json();
           if (!playlist || playlist.name !== name || !Array.isArray(playlist.videos)) {
@@ -774,7 +802,7 @@
       updateSnapshotChecklist();
     }
     async function loadPlaylist({ name, file }, importedSnapshots) {
-      const localResponse = await fetch(new URL(file, document.baseURI));
+      const localResponse = await fetch(new URL(file, new URL("../config.json", document.baseURI)));
       if (!localResponse.ok) throw new Error(`${file}: HTTP ${localResponse.status}`);
       const playlist = await localResponse.json();
       if (!playlist || playlist.name !== name || !Array.isArray(playlist.videos) ||
@@ -783,7 +811,7 @@
       }
       const savedVideos = playlist.videos.map((row, index) => {
         if (!Array.isArray(row) || row.length < 3 || typeof row[0] !== "string" ||
-            typeof row[1] !== "string" || !row[1].trim() || typeof row[2] !== "string") {
+            typeof row[1] !== "string" || !YOUTUBE_VIDEO_ID.test(row[1]) || typeof row[2] !== "string") {
           throw new Error(`${file}: invalid video row ${index + 1}.`);
         }
         return { title: String(row[0] || ""), id: row[1], artist: String(row[2] || ""), row };
@@ -840,6 +868,8 @@
         const gap = gapsById.get(video.id);
         if (snapshotVideo?.title.trim()) row[0] = snapshotVideo.title;
         else if (!String(row[0] || "").trim() && gap?.title) row[0] = gap.title;
+        if (snapshotVideo?.duration) row[3] = snapshotVideo.duration;
+        else if (typeof row[3] !== "string") row[3] = "";
         if (gap) {
           if (!String(row[2] || "").trim() && gap.artist) row[2] = gap.artist;
         }
@@ -853,7 +883,12 @@
           appendExisting(savedVideo, liveVideo);
         } else {
           const metadata = additionMetadataById.get(liveVideo.id);
-          replacementRows.push([liveVideo.title || metadata?.title || "", liveVideo.id, metadata?.artist || liveVideo.channelTitle || ""]);
+          replacementRows.push([
+            liveVideo.title || metadata?.title || "",
+            liveVideo.id,
+            metadata?.artist || liveVideo.channelTitle || "",
+            liveVideo.duration
+          ]);
         }
       }
       for (const savedVideo of savedVideos) {
@@ -865,7 +900,7 @@
         .sort((a, b) => a.n - b.n)
         .map(video => {
           const saved = (savedById.get(video.id) || []).find(item => !usedRestoreRows.has(item));
-          if (!saved) return [video.title, video.id, video.channelTitle || ""];
+          if (!saved) return [video.title, video.id, video.channelTitle || "", video.duration];
           usedRestoreRows.add(saved);
           const row = [...saved.row];
           if (video.title.trim()) row[0] = video.title;
@@ -874,6 +909,8 @@
             if (gap?.title) row[0] = gap.title;
           }
           if (!String(row[2] || "").trim()) row[2] = video.channelTitle || "";
+          if (video.duration) row[3] = video.duration;
+          else if (typeof row[3] !== "string") row[3] = "";
           return row;
         });
       const restoreRows = restoreCandidates;
@@ -1382,7 +1419,7 @@
       }
     }
 
-    document.getElementById("back-to-player").onclick = () => { window.location.href = "index.html"; };
+    document.getElementById("back-to-player").onclick = () => { window.location.href = "../index.html"; };
     document.getElementById("snapshot-files").addEventListener("change", async event => {
       const input = event.target;
       const files = [...input.files];

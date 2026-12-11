@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Tools - BRD_VR Playlist Loader</title>
+  <link rel="icon" type="image/svg+xml" href="../Extra%20Files/BlueIcon.svg">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d10;
+      --panel: #151a21;
+      --panel-raised: #1c232d;
+      --line: rgba(255,255,255,.1);
+      --text: #eef2f6;
+      --muted: #9aa5b3;
+      --blue: #70b4ff;
+      --blue-soft: rgba(112,180,255,.12);
+      --danger: #ff9a9a;
+      font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(900px 420px at 5% 0, rgba(53,115,181,.18), transparent 60%), var(--bg);
+      color: var(--text);
+    }
+    a { color: var(--blue); }
+    button, input, select, textarea { font: inherit; }
+    button, .tool-link {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 15px;
+      background: var(--panel-raised);
+      color: var(--text);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button:hover, .tool-link:hover { border-color: var(--blue); background: var(--blue-soft); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #0d1117;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
+      outline: 2px solid rgba(112,180,255,.55);
+      outline-offset: 2px;
+    }
+    textarea { min-height: 90px; resize: vertical; font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    header, main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
+    header { padding: 25px 0 16px; }
+    h1 { margin: 0; color: var(--blue); font-size: clamp(24px, 4vw, 34px); letter-spacing: .07em; }
+    h2 { margin: 0 0 12px; font-size: 19px; }
+    p { margin: 8px 0; color: var(--muted); }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    main { display: grid; gap: 14px; padding-bottom: 36px; }
+    .panel, .component {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(21,26,33,.94);
+      padding: 18px;
+    }
+    .project-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .tool-link { display: flex; align-items: center; justify-content: center; text-align: center; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .field { display: grid; gap: 6px; min-width: 0; }
+    .field label, .component-title { color: var(--text); font-weight: 600; }
+    .hint { color: var(--muted); font-size: 13px; }
+    .component-list { display: grid; gap: 10px; margin-top: 14px; }
+    .component { padding: 14px; background: #11161d; }
+    .component-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .component-head input[type="checkbox"], .inline-check input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--blue); }
+    .component-body { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+    .component-body.single { grid-template-columns: 1fr; }
+    .inline-check { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .primary { color: #071321; border-color: var(--blue); background: var(--blue); font-weight: 700; }
+    .primary:hover { color: #071321; background: #9bceff; }
+    .error { color: var(--danger); }
+    .notice { color: #f0d99a; }
+    .output { min-height: 104px; overflow-wrap: anywhere; }
+    .saved-list { display: grid; gap: 8px; margin-top: 12px; }
+    .saved-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+    .saved-row span { overflow-wrap: anywhere; }
+    .saved-row div { display: flex; flex-wrap: wrap; gap: 6px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 700px) {
+      .grid, .component-body { grid-template-columns: 1fr; }
+      .project-tools { grid-template-columns: 1fr; }
+      .saved-row { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PROJECT TOOLS</h1>
+    <p>Build and edit shareable player links, make temporary queues, and open the project’s other page tools. Links do not edit project configuration or playlist files.</p>
+    <nav class="nav" aria-label="Project pages">
+      <a class="tool-link" href="../index.html">Player</a>
+      <a class="tool-link" href="Check.html">Playlist checker</a>
+      <a class="tool-link" href="Read.html">Playlist JSON viewer</a>
+      <a class="tool-link" href="State.html">Saved player state</a>
+    </nav>
+  </header>
+  <main>
+    <section class="panel" aria-labelledby="tools-heading">
+      <h2 id="tools-heading">Project page tools</h2>
+      <div class="project-tools">
+        <a class="tool-link" href="Check.html">Check playlist snapshots</a>
+        <a class="tool-link" href="Read.html">Read playlist JSON</a>
+        <a class="tool-link" href="State.html">Inspect saved player state</a>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="creator-heading">
+      <h2 id="creator-heading">Shareable player link</h2>
+      <p>Choose a built-in playlist or enter video IDs for a temporary queue. Repeated IDs and their source order are retained; Shuffle only changes playback order.</p>
+      <div class="grid">
+        <div class="field">
+          <label for="source-type">Queue source</label>
+          <select id="source-type"><option value="builtin">Built-in playlist</option><option value="custom">Custom video IDs</option></select>
+        </div>
+        <div class="field" id="builtin-field">
+          <label for="playlist">Built-in playlist</label>
+          <select id="playlist"></select>
+        </div>
+        <div class="field" id="ids-field" hidden>
+          <label for="video-ids">Custom video IDs</label>
+          <textarea id="video-ids" placeholder="One ID per line, or separate IDs with commas/spaces"></textarea>
+          <span class="hint">Up to 1,000 valid 11-character YouTube IDs. Duplicates are allowed.</span>
+        </div>
+      </div>
+
+      <div class="component-list">
+        <section class="component">
+          <div class="component-head"><input id="include-start" type="checkbox"><label class="component-title" for="include-start">Starting video and position</label></div>
+          <div class="component-body">
+            <div class="field"><label for="start-video">Video occurrence</label><select id="start-video" disabled><option value="">Choose a video</option></select></div>
+            <div class="field"><label for="start-time">Start time (seconds)</label><input id="start-time" type="number" min="0" max="86400" step="1" value="0" disabled></div>
+            <label class="inline-check"><input id="include-time" type="checkbox" disabled>Include the start time</label>
+          </div>
+        </section>
+
+        <section class="component">
+          <div class="component-head"><input id="include-volume" type="checkbox" checked><label class="component-title" for="include-volume">Volume</label></div>
+          <div class="component-body">
+            <div class="field"><label for="volume">Volume percent</label><input id="volume" type="number" min="0" max="100" step="1" value="30"></div>
+            <label class="inline-check"><input id="include-muted" type="checkbox">Include muted state</label>
+            <label class="inline-check"><input id="muted" type="checkbox" disabled>Start muted</label>
+          </div>
+        </section>
+
+        <section class="component">
+          <div class="component-head"><input id="include-shuffle" type="checkbox" checked><label class="component-title" for="include-shuffle">Shuffle</label></div>
+          <div class="component-body single"><label class="inline-check"><input id="shuffle" type="checkbox" checked>Shuffle playback order</label></div>
+        </section>
+
+        <section class="component">
+          <div class="component-head"><input id="include-speed" type="checkbox"><label class="component-title" for="include-speed">Playback speed</label></div>
+          <div class="component-body single"><div class="field"><label for="speed">Speed</label><select id="speed" disabled><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div></div>
+        </section>
+
+        <section class="component">
+          <div class="component-head"><input id="include-loop" type="checkbox"><label class="component-title" for="include-loop">Loop current video</label></div>
+          <div class="component-body single"><label class="inline-check"><input id="loop" type="checkbox" disabled>Loop the current video</label></div>
+        </section>
+
+        <section class="component">
+          <div class="component-head"><input id="include-theme" type="checkbox"><label class="component-title" for="include-theme">Player theme</label></div>
+          <div class="component-body single"><div class="field"><label for="theme">Theme</label><select id="theme" disabled><option value="classic">Classic</option><option value="modern">Modern</option></select></div></div>
+        </section>
+
+        <section class="component" id="metadata-component" hidden>
+          <div class="component-head"><span class="component-title">Custom queue details</span></div>
+          <div class="component-body">
+            <div class="field"><label for="queue-name">Queue name</label><input id="queue-name" maxlength="160" placeholder="Optional"></div>
+            <div class="field"><label for="queue-author">Playlist author</label><input id="queue-author" maxlength="160" placeholder="Optional"></div>
+          </div>
+        </section>
+
+        <section class="component" id="positions-component">
+          <div class="component-head"><input id="include-positions" type="checkbox"><label class="component-title" for="include-positions">Optional shuffled queue positions</label></div>
+          <div class="component-body single">
+            <div class="field">
+              <label for="positions">One sourceIndex:queuePosition pair per line</label>
+              <textarea id="positions" placeholder="1:3&#10;4:1" disabled></textarea>
+              <span class="hint">Positions are 1-based. These are applied only when Shuffle is enabled; source ID order stays unchanged.</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="button-row">
+        <button id="export-json" type="button" disabled>Export custom playlist JSON</button>
+      </div>
+      <p id="creator-message" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="edit-heading">
+      <h2 id="edit-heading">Load and edit an existing link</h2>
+      <p>Paste a complete link or query string to populate the controls and regenerate an editable link.</p>
+      <div class="field">
+        <label for="existing-link">Existing project link</label>
+        <textarea id="existing-link" placeholder="https://…/index.html?v=1&…"></textarea>
+      </div>
+      <div class="button-row"><button id="load-existing" type="button">Load link into editor</button></div>
+      <p id="edit-message" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="output-heading">
+      <h2 id="output-heading">Generated link</h2>
+      <textarea id="generated-link" class="output" readonly aria-label="Generated player link"></textarea>
+      <p id="length-message" aria-live="polite"></p>
+      <div class="button-row">
+        <button id="copy-link" class="primary" type="button" disabled>Copy link</button>
+        <button id="save-link" type="button" disabled>Save link</button>
+      </div>
+      <p class="hint">Saved links use the selected playlist or custom queue name.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="saved-heading">
+      <h2 id="saved-heading">Saved links on this device</h2>
+      <p>Stored locally in this browser only.</p>
+      <div id="saved-links" class="saved-list" aria-live="polite"></div>
+      <p id="storage-message" aria-live="polite"></p>
+    </section>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "brdvr.playlist.savedLinks";
+      const STORAGE_VERSION = 1;
+      const MAX_LINK_LENGTH = 1800;
+      const MAX_IDS = 1000;
+      const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+      const ALLOWED_KEYS = new Set([
+        "v", "playlist", "ids", "start", "occ", "time", "volume", "muted",
+        "shuffle", "speed", "loop", "theme", "name", "author", "place", "sig"
+      ]);
+      const $ = id => document.getElementById(id);
+      const playlistBlocks = new Map();
+      let configLoaded = false;
+      let savedLinks = [];
+      let storageAvailable = true;
+
+      function checksum(text) {
+        let hash = 0x811c9dc5;
+        for (let i = 0; i < text.length; i++) {
+          hash ^= text.charCodeAt(i);
+          hash = Math.imul(hash, 0x01000193);
+        }
+        return (hash >>> 0).toString(16).padStart(8, "0");
+      }
+      function sign(params) {
+        const unsigned = new URLSearchParams(params);
+        unsigned.delete("sig");
+        params.append("sig", checksum(unsigned.toString()));
+      }
+      function sourceIds() {
+        if ($("source-type").value === "builtin") return playlistBlocks.get($("playlist").value)?.ids || [];
+        return $("video-ids").value.split(/[,\s]+/).map(value => value.trim()).filter(Boolean);
+      }
+      function parsePositions(text, length) {
+        const pairs = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+          const match = /^(\d+)\s*:\s*(\d+)$/.exec(line);
+          if (!match) throw new Error(`Invalid queue-position pair: ${line}`);
+          const from = Number(match[1]), to = Number(match[2]);
+          if (from < 1 || from > length || to < 1 || to > length) throw new Error(`Queue position is outside 1–${length}: ${line}`);
+          return [from, to];
+        });
+        if (new Set(pairs.map(pair => pair[0])).size !== pairs.length ||
+            new Set(pairs.map(pair => pair[1])).size !== pairs.length) {
+          throw new Error("Queue-position pairs must use unique source and destination positions.");
+        }
+        return pairs;
+      }
+      function validateOptionalNumber(id, min, max, integer = false) {
+        const value = Number($(id).value);
+        if (!Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
+          throw new Error(`${$(id).previousElementSibling?.textContent || id} must be ${integer ? "a whole number " : ""}from ${min} to ${max}.`);
+        }
+        return value;
+      }
+      function refreshStartOptions() {
+        const select = $("start-video");
+        const chosen = select.value;
+        select.replaceChildren(new Option("Choose a video", ""));
+        const ids = sourceIds();
+        const occurrences = new Map();
+        ids.forEach((id, index) => {
+          const occurrence = (occurrences.get(id) || 0) + 1;
+          occurrences.set(id, occurrence);
+          const option = new Option(`${index + 1}. ${id} (occurrence ${occurrence})`, `${id}|${occurrence}`);
+          select.append(option);
+        });
+        if ([...select.options].some(option => option.value === chosen)) select.value = chosen;
+      }
+      function setEnabled(checkboxId, inputIds) {
+        const enabled = $(checkboxId).checked;
+        for (const id of inputIds) $(id).disabled = !enabled;
+      }
+      function updateSourceUi() {
+        const custom = $("source-type").value === "custom";
+        $("builtin-field").hidden = custom;
+        $("ids-field").hidden = !custom;
+        $("metadata-component").hidden = !custom;
+        $("export-json").disabled = !custom;
+        refreshStartOptions();
+        refreshLink();
+      }
+      function refreshLink() {
+        $("copy-link").disabled = true;
+        $("save-link").disabled = true;
+        $("generated-link").value = "";
+        if (!configLoaded) return;
+        try {
+          const ids = sourceIds();
+          const custom = $("source-type").value === "custom";
+          $("export-json").disabled = !custom || !ids.length || ids.length > MAX_IDS || ids.some(id => !VIDEO_ID.test(id));
+          if (!ids.length || ids.length > MAX_IDS) throw new Error(`Choose 1–${MAX_IDS} videos.`);
+          if (ids.some(id => !VIDEO_ID.test(id))) throw new Error("Every custom video ID must be exactly 11 valid characters.");
+          const params = new URLSearchParams();
+          params.set("v", "1");
+          if (custom) params.set("ids", ids.join(","));
+          else {
+            const name = $("playlist").value;
+            if (!playlistBlocks.has(name)) throw new Error("Select a built-in playlist.");
+            params.set("playlist", name);
+          }
+          if ($("include-start").checked) {
+            const [videoId, occurrenceText] = $("start-video").value.split("|");
+            if (!VIDEO_ID.test(videoId || "")) throw new Error("Choose a starting video.");
+            params.set("start", videoId);
+            if (Number(occurrenceText) > 1) params.set("occ", occurrenceText);
+            if ($("include-time").checked) params.set("time", String(validateOptionalNumber("start-time", 0, 86400, true)));
+          }
+          if ($("include-volume").checked) params.set("volume", String(validateOptionalNumber("volume", 0, 100, true)));
+          if ($("include-muted").checked) params.set("muted", $("muted").checked ? "1" : "0");
+          if ($("include-shuffle").checked) params.set("shuffle", $("shuffle").checked ? "1" : "0");
+          if ($("include-speed").checked) params.set("speed", $("speed").value);
+          if ($("include-loop").checked) params.set("loop", $("loop").checked ? "1" : "0");
+          if ($("include-theme").checked) params.set("theme", $("theme").value);
+          if (custom && $("queue-name").value.trim()) params.set("name", $("queue-name").value.trim());
+          if (custom && $("queue-author").value.trim()) params.set("author", $("queue-author").value.trim());
+          if ($("include-positions").checked) {
+            if (!$("include-shuffle").checked || !$("shuffle").checked) {
+              throw new Error("Queue-position overrides require Shuffle to be included and enabled.");
+            }
+            for (const [from, to] of parsePositions($("positions").value, ids.length)) params.append("place", `${from}:${to}`);
+          }
+          sign(params);
+          const playerUrl = new URL("../index.html", location.href);
+          playerUrl.search = params.toString();
+          $("generated-link").value = playerUrl.href;
+          $("copy-link").disabled = false;
+          $("save-link").disabled = !storageAvailable;
+          $("creator-message").className = "";
+          $("creator-message").textContent = "";
+          $("length-message").className = playerUrl.href.length > MAX_LINK_LENGTH ? "notice" : "";
+          $("length-message").textContent = playerUrl.href.length > MAX_LINK_LENGTH
+            ? `This link is ${playerUrl.href.length} characters (safe limit: ${MAX_LINK_LENGTH}). Copy the complete link; the player will ask for it to be pasted.`
+            : `${playerUrl.href.length} characters (safe limit: ${MAX_LINK_LENGTH}).`;
+        } catch (error) {
+          $("creator-message").className = "error";
+          $("creator-message").textContent = error.message;
+          $("length-message").textContent = "";
+        }
+      }
+      function parseExistingLink(value) {
+        const raw = value.trim();
+        if (!raw || raw.length > 50000) throw new Error("Paste a complete project link up to 50,000 characters.");
+        const normalized = /^[a-z][a-z\d+.-]*:/i.test(raw) || raw.startsWith("?") ? raw : `?${raw}`;
+        let url;
+        try { url = new URL(normalized, location.href); }
+        catch { throw new Error("That is not a valid URL or query string."); }
+        const params = new URLSearchParams(url.search);
+        if (!params.has("v") || !params.has("sig")) throw new Error("This link is missing its format version or integrity marker.");
+        for (const [key] of params) {
+          if (!ALLOWED_KEYS.has(key)) throw new Error(`Unknown link field: ${key}.`);
+          if (key !== "place" && params.getAll(key).length !== 1) throw new Error(`Link field "${key}" appears more than once.`);
+        }
+        const sig = params.get("sig");
+        params.delete("sig");
+        if (!/^[\da-f]{8}$/i.test(sig) || checksum(params.toString()) !== sig.toLowerCase()) {
+          throw new Error("The link is incomplete or has been changed. Load an intact generated link.");
+        }
+        if (params.get("v") !== "1") throw new Error("This link format version is not supported.");
+        const hasIds = params.has("ids"), hasPlaylist = params.has("playlist");
+        if (hasIds === hasPlaylist) throw new Error("The link must choose exactly one playlist source.");
+        const custom = hasIds;
+        if (params.has("name") || params.has("author")) {
+          if (!custom) throw new Error("Custom name and author fields require a custom queue.");
+        }
+        if (custom) {
+          const ids = params.get("ids").split(",");
+          if (!ids.length || ids.length > MAX_IDS || ids.some(id => !VIDEO_ID.test(id))) throw new Error("The custom queue contains invalid or too many IDs.");
+          $("source-type").value = "custom";
+          $("video-ids").value = ids.join("\n");
+        } else {
+          const name = params.get("playlist");
+          if (!playlistBlocks.has(name)) throw new Error(`Built-in playlist "${name}" was not found.`);
+          $("source-type").value = "builtin";
+          $("playlist").value = name;
+        }
+        updateSourceUi();
+        const ids = sourceIds();
+        const start = params.get("start");
+        if (params.has("time") && !start) throw new Error("A start time requires a starting video.");
+        if (params.has("occ") && !start) throw new Error("A start occurrence requires a starting video.");
+        const validNumber = (key, min, max, integer = false) => {
+          if (!params.has(key)) return;
+          const value = Number(params.get(key));
+          if (!Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
+            throw new Error(`Link field "${key}" is outside its allowed range.`);
+          }
+        };
+        validNumber("time", 0, 86400, true);
+        validNumber("volume", 0, 100, true);
+        validNumber("occ", 1, ids.length, true);
+        if (params.has("speed") && !["0.75", "1", "1.25", "1.5", "2"].includes(params.get("speed"))) {
+          throw new Error("This link uses an unsupported playback speed.");
+        }
+        for (const key of ["muted", "shuffle", "loop"]) {
+          if (params.has(key) && !["0", "1"].includes(params.get(key))) throw new Error(`Link field "${key}" must be 0 or 1.`);
+        }
+        if (params.has("theme") && !["classic", "modern"].includes(params.get("theme"))) {
+          throw new Error("This link uses an unsupported player theme.");
+        }
+        const positions = parsePositions(params.getAll("place").join("\n"), ids.length);
+        if (positions.length && params.get("shuffle") !== "1") throw new Error("Queue-position overrides require Shuffle.");
+        $("include-start").checked = !!start;
+        $("include-time").checked = params.has("time");
+        $("start-time").value = params.get("time") || "0";
+        if (start) {
+          const occurrence = Number(params.get("occ") || 1);
+          let found = 0, sourceIndex = -1;
+          for (let i = 0; i < ids.length; i++) if (ids[i] === start && ++found === occurrence) { sourceIndex = i; break; }
+          if (sourceIndex < 0) throw new Error("Starting video occurrence is not in this queue.");
+          $("start-video").value = `${start}|${occurrence}`;
+        }
+        $("include-volume").checked = params.has("volume");
+        $("volume").value = params.get("volume") || "30";
+        $("include-muted").checked = params.has("muted");
+        $("muted").checked = params.get("muted") === "1";
+        $("include-shuffle").checked = params.has("shuffle");
+        $("shuffle").checked = params.get("shuffle") !== "0";
+        $("include-speed").checked = params.has("speed");
+        $("speed").value = params.get("speed") || "1";
+        $("include-loop").checked = params.has("loop");
+        $("loop").checked = params.get("loop") === "1";
+        $("include-theme").checked = params.has("theme");
+        $("theme").value = params.get("theme") || "classic";
+        $("queue-name").value = custom ? params.get("name") || "" : "";
+        $("queue-author").value = custom ? params.get("author") || "" : "";
+        $("include-positions").checked = params.has("place");
+        $("positions").value = params.getAll("place").join("\n");
+        for (const key of ["time", "volume", "muted", "shuffle", "speed", "loop", "theme", "positions"]) {
+          const checkboxId = key === "time" ? "include-time" : `include-${key}`;
+          const inputIds = key === "time" ? ["start-time"] :
+            key === "muted" ? ["muted"] :
+            key === "shuffle" ? ["shuffle"] :
+            key === "speed" ? ["speed"] :
+            key === "loop" ? ["loop"] :
+            key === "theme" ? ["theme"] :
+            key === "positions" ? ["positions"] : [key];
+          setEnabled(checkboxId, inputIds);
+        }
+        setEnabled("include-start", ["start-video", "include-time"]);
+        $("edit-message").className = "";
+        $("edit-message").textContent = "Link loaded. Edit the controls above to regenerate it.";
+        refreshLink();
+      }
+      function exportCustomPlaylist() {
+        const ids = sourceIds();
+        let titleCache = {};
+        try {
+          const raw = localStorage.getItem("brdvr.playlist.titleCache");
+          if (raw) {
+            titleCache = JSON.parse(raw);
+            if (!titleCache || typeof titleCache !== "object" || Array.isArray(titleCache)) {
+              throw new Error("The saved title cache is not a JSON object.");
+            }
+          }
+        } catch (error) {
+          $("creator-message").className = "error";
+          $("creator-message").textContent = `Could not read cached video details: ${error.message}`;
+          return;
+        }
+        const playlist = {
+          name: $("queue-name").value.trim() || "Custom Playlist",
+          custom: true,
+          videos: ids.map(id => {
+            const cached = titleCache[id];
+            return [
+              typeof cached?.title === "string" ? cached.title : "",
+              id,
+              typeof cached?.author === "string" ? cached.author : ""
+            ];
+          })
+        };
+        if ($("queue-author").value.trim()) playlist.author = $("queue-author").value.trim();
+        const blob = new Blob([JSON.stringify(playlist, null, 2) + "\n"], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = `${playlist.name.replace(/[^A-Za-z0-9_-]+/g, "_") || "Custom_Playlist"}.json`;
+        anchor.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        $("creator-message").className = "";
+        $("creator-message").textContent = "Playlist JSON exported with cached video details when available.";
+      }
+      function readSavedLinks() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            renderSavedLinks();
+            return;
+          }
+          const data = JSON.parse(raw);
+          if (!data || data.version !== STORAGE_VERSION || !Array.isArray(data.items) ||
+              data.items.some(item => !item || typeof item.id !== "string" ||
+                typeof item.name !== "string" || typeof item.url !== "string")) {
+            throw new Error("Saved links use an unknown or invalid storage format.");
+          }
+          savedLinks = data.items;
+        } catch (error) {
+          storageAvailable = false;
+          $("storage-message").className = "error";
+          $("storage-message").textContent = `Saved-link storage could not be read: ${error.message}`;
+        }
+        renderSavedLinks();
+      }
+      function writeSavedLinks() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, items: savedLinks }));
+          storageAvailable = true;
+          $("storage-message").textContent = "";
+          renderSavedLinks();
+          refreshLink();
+        } catch (error) {
+          storageAvailable = false;
+          $("storage-message").className = "error";
+          $("storage-message").textContent = `Could not save links in this browser: ${error.message}`;
+          refreshLink();
+        }
+      }
+      function renderSavedLinks() {
+        const container = $("saved-links");
+        container.replaceChildren();
+        if (!savedLinks.length) {
+          container.textContent = "No saved links yet.";
+          return;
+        }
+        for (const item of savedLinks) {
+          const row = document.createElement("div");
+          row.className = "saved-row";
+          const label = document.createElement("span");
+          label.textContent = item.name;
+          const actions = document.createElement("div");
+          const load = document.createElement("button");
+          load.type = "button";
+          load.textContent = "Load";
+          load.addEventListener("click", () => {
+            $("existing-link").value = item.url;
+            try { parseExistingLink(item.url); }
+            catch (error) { $("edit-message").className = "error"; $("edit-message").textContent = error.message; }
+          });
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "Remove";
+          remove.addEventListener("click", () => {
+            savedLinks = savedLinks.filter(saved => saved.id !== item.id);
+            writeSavedLinks();
+          });
+          actions.append(load, remove);
+          row.append(label, actions);
+          container.append(row);
+        }
+      }
+      async function loadPlaylists() {
+        const response = await fetch("../config.json");
+        if (!response.ok) throw new Error(`Could not load config.json: HTTP ${response.status}`);
+        const config = await response.json();
+        if (!Array.isArray(config.playlists) || !config.playlists.length) throw new Error("config.json has no playlist registry.");
+        const entries = await Promise.all(config.playlists.map(async entry => {
+          if (!entry || typeof entry.name !== "string" || !entry.name.trim() ||
+              typeof entry.file !== "string" || !entry.file.startsWith("Playlists/") ||
+              entry.file.includes("..") || !entry.file.endsWith(".json")) {
+            throw new Error("config.json contains an invalid playlist entry.");
+          }
+          const playlistResponse = await fetch(`../${entry.file}`);
+          if (!playlistResponse.ok) throw new Error(`Could not load ${entry.file}: HTTP ${playlistResponse.status}`);
+          const playlist = await playlistResponse.json();
+          if (playlist.name !== entry.name || !Array.isArray(playlist.videos)) throw new Error(`Invalid playlist data in ${entry.file}.`);
+          const ids = playlist.videos.map(row => Array.isArray(row) ? row[1] : "").filter(id => typeof id === "string" && VIDEO_ID.test(id));
+          if (ids.length !== playlist.videos.length) throw new Error(`${entry.file} contains an invalid video ID.`);
+          return [entry.name, { ids, author: typeof playlist.author === "string" ? playlist.author : "" }];
+        }));
+        entries.forEach(([name, block]) => playlistBlocks.set(name, block));
+        const select = $("playlist");
+        for (const name of playlistBlocks.keys()) select.append(new Option(name, name));
+        select.value = playlistBlocks.has(config.defaultPlaylist) ? config.defaultPlaylist : entries[0][0];
+        configLoaded = true;
+        readSavedLinks();
+        refreshStartOptions();
+        refreshLink();
+      }
+      function bind() {
+        $("source-type").addEventListener("change", updateSourceUi);
+        $("playlist").addEventListener("change", () => { refreshStartOptions(); refreshLink(); });
+        $("video-ids").addEventListener("input", () => { refreshStartOptions(); refreshLink(); });
+        const toggleInputs = {
+          "include-start": ["start-video", "include-time"],
+          "include-time": ["start-time"],
+          "include-volume": ["volume"],
+          "include-muted": ["muted"],
+          "include-shuffle": ["shuffle"],
+          "include-speed": ["speed"],
+          "include-loop": ["loop"],
+          "include-theme": ["theme"],
+          "include-positions": ["positions"]
+        };
+        for (const [toggle, inputs] of Object.entries(toggleInputs)) {
+          $(toggle).addEventListener("change", () => { setEnabled(toggle, inputs); refreshLink(); });
+        }
+        document.querySelectorAll("input, select, textarea").forEach(control => {
+          if (!Object.hasOwn(toggleInputs, control.id) && control.id !== "existing-link" && control.id !== "generated-link") {
+            control.addEventListener("input", refreshLink);
+            control.addEventListener("change", refreshLink);
+          }
+        });
+        $("load-existing").addEventListener("click", () => {
+          try { parseExistingLink($("existing-link").value); }
+          catch (error) { $("edit-message").className = "error"; $("edit-message").textContent = error.message; }
+        });
+        $("copy-link").addEventListener("click", async () => {
+          const output = $("generated-link");
+          try {
+            if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
+            await navigator.clipboard.writeText(output.value);
+          } catch {
+            output.focus();
+            output.select();
+            try {
+              if (!document.execCommand("copy")) throw new Error("Copy command rejected");
+            } catch (error) {
+              $("creator-message").className = "error";
+              $("creator-message").textContent = `Could not copy the link: ${error.message}. Select and copy it manually.`;
+              return;
+            }
+          }
+          $("creator-message").className = "";
+          $("creator-message").textContent = "Link copied.";
+        });
+        $("save-link").addEventListener("click", () => {
+          const name = $("source-type").value === "custom"
+            ? $("queue-name").value.trim() || "Shared Queue"
+            : $("playlist").selectedOptions[0]?.textContent.trim() || $("playlist").value || "Playlist";
+          savedLinks.unshift({
+            id: crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            name,
+            url: $("generated-link").value
+          });
+          writeSavedLinks();
+        });
+        $("export-json").addEventListener("click", exportCustomPlaylist);
+      }
+      bind();
+      loadPlaylists().catch(error => {
+        $("creator-message").className = "error";
+        $("creator-message").textContent = `Could not load playlist data: ${error.message}`;
+      });
+    })();
+  </script>
+</body>
+</html>

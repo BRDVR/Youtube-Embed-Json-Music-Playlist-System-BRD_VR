@@ -2,22 +2,30 @@ WHAT TO SELECT WHEN EXPORTING A PLAYLIST
 
 Repeat these steps for each playlist:
 
-1. On Check.html, copy that playlist's full YouTube URL.
+1. On Extra Pages/Check.html, copy that playlist's full YouTube URL.
 2. Open the JSON exporter and paste the URL into its playlist link box.
-3. Make sure the export includes these fields:
-   - Position (Yes)
-   - Video ID (Yes)
-   - Title (Yes)
-   - Channel (Yes)
+3. Make sure the export includes these fields (that order on the exporter):
+   - Position
+   - Duration
+   - Video ID
+   - Title
+   - Channel
 4. Choose JSON as the export format and download the file.
-5. Return to Check.html and add the downloaded JSON file. You can add files
+5. Return to Extra Pages/Check.html and add the downloaded JSON file. You can add files
    one at a time or in batches. The checker can check uploaded playlists as you
    go; add a snapshot for every linked playlist to enable complete ZIP exports.
 
 The exporter has many settings, but you only need the selections listed above for
-this checker. Position, Video ID, Title, and Channel are required; Thumbnail is
-optional. Once you understand how the checker uses the exported JSON, you can
-adjust the optional settings to suit your needs. Leave "Leave out private or
+this checker. Position, Duration, Video ID, Title, and Channel are required;
+Thumbnail is optional. Duration is saved as the fourth value in each playlist
+video row (for example, "2:48"). If a snapshot has no duration field, the
+checker continues without failing: it keeps any duration already saved for a
+matching video and leaves new or missing values blank. Channel is the video
+author and is saved as the third value in each playlist video row. The playlist
+author is separate: the exporter places it in "playlist.channel", and the
+checker saves it as the top-level "author" value for later exports. Once you
+understand how the checker uses the exported JSON, you can adjust the optional
+settings to suit your needs. Leave "Leave out private or
 deleted videos" turned off if you want to keep seeing the checker's "hide gone"
 notifications; enabling it may prevent those videos from being reported as gone.
 

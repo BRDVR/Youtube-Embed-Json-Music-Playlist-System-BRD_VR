@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Saved Player State</title>
+  <link rel="icon" type="image/svg+xml" href="../Extra%20Files/BlueIcon.svg" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d10;
+      --panel: #161a20;
+      --raised: #1b2028;
+      --line: rgba(255, 255, 255, .07);
+      --line-strong: rgba(255, 255, 255, .12);
+      --text: #eef2f6;
+      --text-2: #c5ccd6;
+      --muted: #8b95a3;
+      --accent: #5ca7ff;
+      --accent-soft: rgba(92, 167, 255, .16);
+      --green: #84d6aa;
+      --red: #ff8b8b;
+      font: 14px/1.5 Outfit, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background:
+        radial-gradient(1200px 500px at 12% -10%, rgba(92, 167, 255, .1), transparent 50%),
+        radial-gradient(900px 420px at 100% 0%, rgba(26, 82, 163, .12), transparent 46%),
+        var(--bg);
+    }
+    header {
+      padding: 16px clamp(16px, 4vw, 40px);
+      border-bottom: 1px solid var(--line-strong);
+      background: rgba(18, 21, 26, .82);
+      backdrop-filter: blur(18px);
+    }
+    h1 { margin: 0 0 5px; font-size: clamp(20px, 3vw, 27px); letter-spacing: .01em; }
+    h2 { margin: 0 0 14px; font-size: 20px; letter-spacing: -.02em; }
+    h3 { margin: 0 0 10px; font-size: 15px; }
+    p { margin: 6px 0; }
+    .muted, .subtle { color: var(--muted); }
+    header p { max-width: 900px; color: var(--muted); }
+    main { width: min(1500px, 100%); margin: 0 auto; padding: 24px clamp(16px, 3vw, 36px) 48px; }
+    section, .card {
+      margin: 0 0 20px;
+      padding: clamp(16px, 2.5vw, 24px);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+    .section-heading, .actions, .status-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .section-heading { margin-bottom: 12px; }
+    .section-heading h2 { margin: 0; }
+    .actions { justify-content: flex-start; margin: 18px 0; }
+    button {
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: var(--raised);
+      color: var(--text-2);
+      font: 500 13px Outfit, "Segoe UI", sans-serif;
+      letter-spacing: .01em;
+      cursor: pointer;
+    }
+    button:hover { background: #242a33; color: var(--text); border-color: rgba(92, 167, 255, .45); }
+    button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .status { color: var(--green); }
+    .status.error { color: var(--red); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      gap: 14px;
+    }
+    .card { min-width: 0; margin: 0; background: var(--raised); }
+    dl { display: grid; grid-template-columns: minmax(110px, .7fr) minmax(0, 1.6fr); gap: 8px 14px; margin: 0; }
+    dt { color: var(--muted); overflow-wrap: anywhere; }
+    dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    code, pre, textarea { font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    code { overflow-wrap: anywhere; }
+    pre {
+      max-height: 420px;
+      overflow: auto;
+      margin: 10px 0 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #0b0e13;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      tab-size: 2;
+    }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 9px; }
+    table { width: 100%; border-collapse: collapse; min-width: 560px; }
+    th, td { padding: 9px 11px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--muted); background: rgba(255, 255, 255, .025); font-size: 12px; }
+    tr:last-child td { border-bottom: 0; }
+    td { overflow-wrap: anywhere; }
+    textarea { display: block; width: 100%; min-height: 440px; resize: vertical; padding: 14px; color: var(--text); background: #090c10; border: 1px solid var(--line); border-radius: 9px; }
+    .empty { color: var(--muted); padding: 12px 0; }
+    .pill { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
+    .page-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+    .page-links a { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(255,255,255,.025); color: var(--text-2); text-decoration: none; }
+    .page-links a:hover { color: var(--text); border-color: rgba(92,167,255,.45); background: var(--accent-soft); }
+    @media (max-width: 600px) {
+      dl { grid-template-columns: 1fr; gap: 2px; }
+      dd { margin-bottom: 8px; }
+      section, .card { border-radius: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Saved Player State</h1>
+    <p>This page reads the player’s two persistent browser-storage records and displays their complete saved contents. It does not modify or transmit them. The combined JSON includes the exact original storage strings, parsed values, project version, and diagnostic context.</p>
+    <nav class="page-links" aria-label="Related pages">
+      <a href="./Check.html">Open Playlist Checker</a>
+      <a href="./Read.html">Open Playlist JSON Viewer</a>
+      <span>Return to snapshot checks or browse the saved playlist files.</span>
+    </nav>
+  </header>
+  <main>
+    <div class="status-line">
+      <p id="status" class="status" role="status">Reading browser storage…</p>
+      <span id="projectVersion" class="pill">Project version: loading</span>
+    </div>
+    <div class="actions">
+      <button id="refresh" type="button">Refresh saved state</button>
+      <button id="copy" type="button">Copy complete state JSON</button>
+      <button id="download" type="button">Download complete state JSON</button>
+      <span id="actionStatus" class="subtle" role="status"></span>
+    </div>
+
+    <section>
+      <div class="section-heading"><h2>Player settings record</h2><span id="playerPresence" class="pill"></span></div>
+      <p class="muted">Every property found in the saved player-state object is listed below, including properties this page does not recognize. The untouched raw storage string is also shown.</p>
+      <div id="settingsTable"></div>
+      <details>
+        <summary>Original player-state value (raw)</summary>
+        <pre id="playerRaw"></pre>
+      </details>
+    </section>
+
+    <section>
+      <div class="section-heading"><h2>Saved queue videos</h2><span id="queueCount" class="pill"></span></div>
+      <p class="muted">Queue order and repeated video IDs are shown as saved. Titles and authors are looked up from the title cache for display only; the raw records in the export remain unchanged.</p>
+      <div id="queueTable"></div>
+      <h3 style="margin-top:20px">Unavailable video IDs</h3>
+      <div id="unavailableTable"></div>
+    </section>
+
+    <section>
+      <div class="section-heading"><h2>Title cache record</h2><span id="cachePresence" class="pill"></span></div>
+      <p class="muted">Each cached entry is shown with all of its saved fields, including any extra fields. No title or author is reconstructed or discarded in the complete JSON.</p>
+      <div id="cacheTable"></div>
+      <details>
+        <summary>Original title-cache value (raw)</summary>
+        <pre id="cacheRaw"></pre>
+      </details>
+    </section>
+
+    <section>
+      <div class="section-heading"><h2>Complete state JSON</h2><span class="pill">Raw storage + parsed records + debug info</span></div>
+      <p class="muted">This is a lossless diagnostic snapshot of the records as read: both exact raw strings and their parsed values are included, as are absent/corrupt-record details. Review it before sharing because it contains your saved queue and cached video titles/authors.</p>
+      <textarea id="completeJson" aria-label="Complete player state JSON" spellcheck="false"></textarea>
+    </section>
+  </main>
+  <script>
+    "use strict";
+
+    const STORAGE_KEYS = Object.freeze({
+      player: "brdvr.playlist.player",
+      titleCache: "brdvr.playlist.titleCache"
+    });
+    const byId = id => document.getElementById(id);
+    let projectInfo = { title: null, version: null, updateDate: null, updateText: null, configStatus: "not loaded" };
+    let currentExport = null;
+
+    function safeStringify(value) {
+      try {
+        const result = JSON.stringify(value, null, 2);
+        return result === undefined ? String(value) : result;
+      } catch (error) {
+        return `[Could not serialize value: ${error.message}]`;
+      }
+    }
+
+    function readRecord(key) {
+      const record = { key, exists: false, raw: null, parsed: null, parseError: null, readError: null };
+      try {
+        const raw = window.localStorage.getItem(key);
+        record.exists = raw !== null;
+        record.raw = raw;
+        if (raw !== null) {
+          try {
+            record.parsed = JSON.parse(raw);
+          } catch (error) {
+            record.parseError = `${error.name}: ${error.message}`;
+          }
+        }
+      } catch (error) {
+        record.readError = `${error.name}: ${error.message}`;
+      }
+      return record;
+    }
+
+    async function readProjectInfo() {
+      try {
+        const response = await fetch("../config.json", { cache: "no-store" });
+        if (!response.ok) throw new Error(`config.json request failed (${response.status})`);
+        const config = await response.json();
+        const text = config && typeof config.pageText === "object" ? config.pageText : {};
+        projectInfo = {
+          title: typeof text.title === "string" ? text.title : null,
+          version: typeof text.version === "string" ? text.version : null,
+          updateDate: typeof text.updateDate === "string" ? text.updateDate : null,
+          updateText: typeof text.updateText === "string" ? text.updateText : null,
+          configStatus: "loaded"
+        };
+      } catch (error) {
+        projectInfo.configStatus = `${error.name}: ${error.message}`;
+      }
+      byId("projectVersion").textContent = `Project version: ${projectInfo.version || "unavailable"}`;
+    }
+
+    function displayValue(value) {
+      if (value === null) return "null";
+      if (typeof value === "string") return value;
+      if (typeof value === "undefined") return "undefined";
+      return safeStringify(value);
+    }
+
+    function addCell(row, value, tag = "td") {
+      const cell = document.createElement(tag);
+      cell.textContent = displayValue(value);
+      row.append(cell);
+      return cell;
+    }
+
+    function renderTable(container, headers, rows, emptyMessage) {
+      container.replaceChildren();
+      if (!rows.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = emptyMessage;
+        container.append(empty);
+        return;
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      const table = document.createElement("table");
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      headers.forEach(header => addCell(headerRow, header, "th"));
+      thead.append(headerRow);
+      const tbody = document.createElement("tbody");
+      rows.forEach(values => {
+        const row = document.createElement("tr");
+        values.forEach(value => addCell(row, value));
+        tbody.append(row);
+      });
+      table.append(thead, tbody);
+      wrap.append(table);
+      container.append(wrap);
+    }
+
+    function renderRecordPresence(element, record) {
+      if (record.readError) element.textContent = `Could not read: ${record.readError}`;
+      else if (!record.exists) element.textContent = "Key not present";
+      else if (record.parseError) element.textContent = `Present · invalid JSON: ${record.parseError}`;
+      else element.textContent = "Present · JSON parsed";
+    }
+
+    function render() {
+      const player = readRecord(STORAGE_KEYS.player);
+      const titleCache = readRecord(STORAGE_KEYS.titleCache);
+      const playerValue = player.parsed;
+      const cacheValue = titleCache.parsed;
+      const playerObject = playerValue && typeof playerValue === "object" && !Array.isArray(playerValue)
+        ? playerValue : null;
+      const cacheObject = cacheValue && typeof cacheValue === "object" && !Array.isArray(cacheValue)
+        ? cacheValue : null;
+
+      renderRecordPresence(byId("playerPresence"), player);
+      renderRecordPresence(byId("cachePresence"), titleCache);
+      byId("playerRaw").textContent = player.raw === null ? "(No value stored under this key.)" : player.raw;
+      byId("cacheRaw").textContent = titleCache.raw === null ? "(No value stored under this key.)" : titleCache.raw;
+
+      const settings = playerObject ? Object.entries(playerObject) : [];
+      renderTable(byId("settingsTable"), ["Saved property", "Exact saved value"], settings,
+        player.parseError ? `The stored value is not valid JSON: ${player.parseError}`
+          : player.readError ? `The storage key could not be read: ${player.readError}`
+            : player.exists ? "The player record is valid JSON but is not an object." : "No player settings have been saved yet.");
+
+      const cacheEntries = cacheObject ? Object.entries(cacheObject) : [];
+      renderTable(byId("cacheTable"), ["Video ID / cache key", "Complete saved entry"], cacheEntries,
+        titleCache.parseError ? `The stored value is not valid JSON: ${titleCache.parseError}`
+          : titleCache.readError ? `The storage key could not be read: ${titleCache.readError}`
+            : titleCache.exists ? "The title-cache record is valid JSON but is not an object." : "No video titles have been cached yet.");
+
+      const queue = playerObject && Array.isArray(playerObject.queueIds) ? playerObject.queueIds : [];
+      const queuePosition = Number.isInteger(playerObject?.queuePos) ? playerObject.queuePos : -1;
+      const unavailable = playerObject && Array.isArray(playerObject.unavailable) ? playerObject.unavailable : [];
+      byId("queueCount").textContent = `${queue.length} saved queue entr${queue.length === 1 ? "y" : "ies"}`;
+      renderTable(byId("queueTable"), ["Queue #", "Current", "Video ID", "Cached title", "Cached author"],
+        queue.map((id, index) => {
+          const entry = cacheObject && cacheObject[id] && typeof cacheObject[id] === "object" ? cacheObject[id] : {};
+          return [index + 1, index === queuePosition ? "Current position" : "", id, entry.title ?? "", entry.author ?? ""];
+        }), "No saved queue video IDs are available.");
+      renderTable(byId("unavailableTable"), ["#", "Video ID"], unavailable.map((id, index) => [index + 1, id]),
+        "No unavailable video IDs are saved.");
+
+      currentExport = {
+        format: "BRD_VR complete player state",
+        formatVersion: 1,
+        exportedAt: new Date().toISOString(),
+        project: projectInfo,
+        debug: {
+          page: {
+            href: location.href,
+            origin: location.origin,
+            referrer: document.referrer,
+            visibilityState: document.visibilityState,
+            characterSet: document.characterSet,
+            language: navigator.language,
+            languages: Array.isArray(navigator.languages) ? [...navigator.languages] : [],
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+          },
+          browser: {
+            userAgent: navigator.userAgent,
+            platform: navigator.platform || null,
+            vendor: navigator.vendor || null,
+            online: navigator.onLine,
+            cookieEnabled: navigator.cookieEnabled,
+            screen: { width: screen.width, height: screen.height, colorDepth: screen.colorDepth },
+            viewport: { width: innerWidth, height: innerHeight, devicePixelRatio }
+          },
+          storage: {
+            type: "localStorage",
+            keyCount: Object.keys(STORAGE_KEYS).length,
+            recordsRead: 2,
+            readErrors: [player, titleCache].filter(record => record.readError)
+              .map(record => ({ key: record.key, error: record.readError }))
+          }
+        },
+        storageRecords: {
+          playerState: player,
+          titleCache
+        },
+        displaySummary: {
+          savedSettingsCount: settings.length,
+          savedQueueEntries: queue.length,
+          titleCacheEntries: cacheEntries.length,
+          unavailableVideoIds: unavailable.length
+        }
+      };
+      byId("completeJson").value = safeStringify(currentExport);
+      const issues = [player, titleCache].filter(record => record.readError || record.parseError);
+      byId("status").classList.toggle("error", issues.length > 0);
+      byId("status").textContent = issues.length
+        ? `Read completed with ${issues.length} storage record issue${issues.length === 1 ? "" : "s"}; raw values and errors are included where available.`
+        : "Read complete. The storage records and export reflect the values present at refresh time.";
+    }
+
+    async function copyExport() {
+      const textarea = byId("completeJson");
+      try {
+        await navigator.clipboard.writeText(textarea.value);
+        byId("actionStatus").textContent = "Complete state JSON copied.";
+      } catch (error) {
+        try {
+          textarea.focus();
+          textarea.select();
+          const copied = document.execCommand("copy");
+          byId("actionStatus").textContent = copied
+            ? "Complete state JSON copied."
+            : `Copy failed (${error.name}); select and copy the JSON manually.`;
+        } catch (fallbackError) {
+          byId("actionStatus").textContent = `Copy failed (${fallbackError.name}); select and copy the JSON manually.`;
+        }
+      }
+    }
+
+    function downloadExport() {
+      let url;
+      try {
+        const blob = new Blob([byId("completeJson").value], { type: "application/json;charset=utf-8" });
+        url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "brdvr-player-state.json";
+        link.click();
+        byId("actionStatus").textContent = "Complete state JSON download started.";
+      } catch (error) {
+        byId("actionStatus").textContent = `Download failed: ${error.message}`;
+      } finally {
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    }
+
+    byId("refresh").addEventListener("click", render);
+    byId("copy").addEventListener("click", copyExport);
+    byId("download").addEventListener("click", downloadExport);
+    readProjectInfo().then(render);
+  </script>
+</body>
+</html>

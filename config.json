@@ -9,14 +9,9 @@
   "defaultPlaylist": "Tasklike",
   "pageText": {
     "title": "BRD_VR's Playlist Loader",
-    "version": "V6.5",
-    "updateDate": "November 22, 2026",
-    "updateText": "Configurable player settings and playlist updates."
-  },
-  "storage": {
-    "playerKey": "playlist.loader.v6",
-    "legacyPlayerKey": "ytPlaylistPlayer.straight.v5",
-    "titleCacheKey": "playlist.loader.v6.titleCache"
+    "version": "V7.4.3",
+    "updateDate": "December 4th, 2026",
+    "updateText": "Improved a ton of parts and updated the version."
   },
   "responsive": {
     "stackBelowWidthPx": 760,
